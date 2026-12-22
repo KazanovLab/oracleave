@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>List of human proteases — Oracleve</title>
+<title>List of human proteases — Oracleave</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -152,7 +152,7 @@
     current().forEach(function (p) {
       rows.push([p.code, p.name, p.type, p.pwm ? 'yes' : 'no', p.uniprot.join(';'), Site.meropsUrl(p.code)]);
     });
-    Site.downloadCSV('oracleve_proteases.csv', rows);
+    Site.downloadCSV('oracleave_proteases.csv', rows);
   });
 
   render();

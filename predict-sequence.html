@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Predict cleavage sites by sequence — Oracleve</title>
+<title>Predict cleavage sites by sequence — Oracleave</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -229,7 +229,7 @@ MLPGLALLLLAAWTARALEVPTDGNAGLLAEPQIAMFCGRLNMHMNVQNGKWDSDPSGTKT…"></textarea>
           rows.push([s.id, h.pos, PWM.context(s.seq, h.pos, 5).text, h.score, R.code, R.name]);
         });
       });
-      Site.downloadCSV('oracleve_' + R.code + '_sites.csv', rows);
+      Site.downloadCSV('oracleave_' + R.code + '_sites.csv', rows);
     });
 
     showSequence(R.seqs[shown[0].si], shown[0].pos);

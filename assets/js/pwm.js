@@ -1,4 +1,4 @@
-/* Oracleve — PWM scoring engine and PWM visualisation.
+/* Oracleave — PWM scoring engine and PWM visualisation.
  *
  * Scoring reproduces get_PWM_score.py from the ProteaseSpecificityModels
  * repository: for a cleavage after residue p (1-based) the score is the sum of

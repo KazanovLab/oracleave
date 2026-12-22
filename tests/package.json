@@ -1,8 +1,8 @@
 {
-  "name": "oracleve-tests",
+  "name": "oracleave-tests",
   "version": "0.1.0",
   "private": true,
-  "description": "Tests for the Oracleve static site",
+  "description": "Tests for the Oracleave static site",
   "scripts": {
     "test": "node run.js"
   },

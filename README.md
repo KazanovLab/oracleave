@@ -1,4 +1,4 @@
-# Oracleve — Version 0.1
+# Oracleave — Version 0.1
 
 A static website for researchers working on proteases and proteolytic processing of the human
 proteome. The name joins *oracle* (prediction) with *cleave* (proteolytic scission).
@@ -49,8 +49,8 @@ requires DSSP, Clustal Omega and UCSF Chimera, which cannot run in a browser.
 cd tests && npm install && npm test
 ```
 
-94 checks: every page loads without a JavaScript error, the navigation and footer are correct,
-the protease list filters and sorts, both predictors run end to end, the citations and version
+111 checks: every page loads without a JavaScript error, the navigation and footer are correct,
+the protease list filters and sorts, both predictors run end to end, the citations, the spelling of the name and the version
 strings are right, and the scoring engine is compared value by value with the reference Python
 implementation. See `tests/README.md`.
 

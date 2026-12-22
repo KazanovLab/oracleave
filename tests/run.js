@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Run every Oracleve test suite. Exits non-zero if anything fails. */
+/* Run every Oracleave test suite. Exits non-zero if anything fails. */
 
 const suites = [
   './01-pages',
@@ -7,7 +7,8 @@ const suites = [
   './03-functional',
   './04-citations',
   './05-version',
-  './06-scoring'
+  './06-scoring',
+  './07-naming'
 ];
 
 (async () => {

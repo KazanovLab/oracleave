@@ -1,4 +1,4 @@
-/* Shared helpers for the Oracleve test suites.
+/* Shared helpers for the Oracleave test suites.
  *
  * The site is static and runs from file://, so the tests load each page into
  * jsdom with scripts enabled and then drive it the way a visitor would.

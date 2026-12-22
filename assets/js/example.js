@@ -1,4 +1,4 @@
-/* Oracleve — demo sequence, taken verbatim from the ProteaseSpecificityModels example. */
+/* Oracleave — demo sequence, taken verbatim from the ProteaseSpecificityModels example. */
 window.EXAMPLE_FASTA = {
   header: 'sp|P05067|A4_HUMAN Amyloid-beta precursor protein OS=Homo sapiens OX=9606 GN=APP PE=1 SV=3',
   seq: [

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Oracleve header artwork.
+"""Generate the Oracleave header artwork.
 
 A crystal ball acts as a magnifier on a polypeptide chain: the chain runs in from
 the left as an alpha helix, is magnified inside the glass at the point where it is

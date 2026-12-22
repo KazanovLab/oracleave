@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Predict cleavage sites against the human degradome — Oracleve</title>
+<title>Predict cleavage sites against the human degradome — Oracleave</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -181,7 +181,7 @@
       shown.forEach(function (p) {
         rows.push([p.code, p.name, p.type, p.n, isFinite(p.best) ? p.best : '', p.bestPos, p.max.toFixed(4)]);
       });
-      Site.downloadCSV('oracleve_degradome_' + R.rec.id + '_proteases.csv', rows);
+      Site.downloadCSV('oracleave_degradome_' + R.rec.id + '_proteases.csv', rows);
     });
 
     document.getElementById('csv2').addEventListener('click', function () {
@@ -191,7 +191,7 @@
           rows.push([p.code, p.name, h.pos, PWM.context(R.rec.seq, h.pos, 5).text, h.score]);
         });
       });
-      Site.downloadCSV('oracleve_degradome_' + R.rec.id + '_sites.csv', rows);
+      Site.downloadCSV('oracleave_degradome_' + R.rec.id + '_sites.csv', rows);
     });
 
     document.getElementById('heat').addEventListener('click', drawHeatmap);
@@ -303,7 +303,7 @@
       var blob = new Blob([s], { type: 'image/svg+xml' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'oracleve_degradome_' + R.rec.id + '_heatmap.svg';
+      a.download = 'oracleave_degradome_' + R.rec.id + '_heatmap.svg';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
     });
     var hw = document.getElementById('heatwrap');

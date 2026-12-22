@@ -29,6 +29,7 @@ node tests/03-functional.js
 | `04-citations.js` | Both method papers are cited, the DOI links resolve through doi.org, and no "to be added on publication" placeholder survives. |
 | `05-version.js` | The site says 0.1 everywhere and never 1. |
 | `06-scoring.js` | The scoring engine against the reference Python implementation. |
+| `07-naming.js` | The site is spelled Oracleave everywhere, including exported file names. |
 
 `lib.js` holds the shared helpers: `loadPage`, `tick`, and the `Checks` recorder.
 

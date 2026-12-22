@@ -1,4 +1,4 @@
-/* Oracleve — shared chrome: masthead, navigation, footer, small helpers.
+/* Oracleave — shared chrome: masthead, navigation, footer, small helpers.
    Every page calls Site.chrome('<page-id>'). */
 
 (function (global) {
@@ -227,7 +227,7 @@
       '<header class="masthead"><div class="masthead-inner">' +
         '<div class="masthead-art">' + ART + '</div>' +
         '<div class="brand">' +
-          '<div class="brand-name">Oracle<span class="o-cleave">ve</span></div>' +
+          '<div class="brand-name">Oracle<span class="o-cleave">ave</span></div>' +
           '<p class="brand-tag">Protease specificity models, structural susceptibility and ' +
             'cleavage-site prediction for the human degradome.</p>' +
         '</div>' +
@@ -269,7 +269,7 @@
   function footer() {
     var html =
       '<footer class="foot"><div class="foot-inner">' +
-        '<div><h4>Oracleve</h4>' +
+        '<div><h4>Oracleave</h4>' +
           '<p>A resource for researchers studying proteases and proteolytic processing ' +
           'of the human proteome.</p>' +
           '<p class="foot-by">Developed by <a href="http://kazanovlab.org" ' +
