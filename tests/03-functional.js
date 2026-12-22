@@ -67,27 +67,29 @@ async function run() {
       r.dispatchEvent(new w.Event('change', { bubbles: true }));
     };
 
+    const fit = d.getElementById('lfit');
+
     c.ok('logo: probability is the default view',
          d.querySelector('input[name=lmode]:checked').value === 'prob');
     c.ok('logo: probability axis runs to 1', topTick() === 1, topTick());
-    c.ok('logo: fitting is disabled in probability mode',
-         d.getElementById('lfit').disabled);
+    c.ok('logo: fitting is disabled in probability mode', fit.disabled);
+    c.ok('logo: fitting is ticked by default', fit.checked);
 
     pick('bits');
     await tick(80);
-    c.ok('logo: full bits axis reaches 4, not 2', topTick() === 4, topTick());
-    c.ok('logo: hint names the log2(20) ceiling', /4\.32 bits/.test(p.text()));
-    c.ok('logo: fitting is available in bits mode', !d.getElementById('lfit').disabled);
-
-    const full = topTick();
-    const fit = d.getElementById('lfit');
-    fit.checked = true;
-    fit.dispatchEvent(new w.Event('change', { bubbles: true }));
-    await tick(80);
-    c.ok('logo: fitted axis is tighter for a weakly specific protease',
-         topTick() < full, 'fitted to ' + topTick() + ', full ' + full);
+    c.ok('logo: fitting becomes available in bits mode', !fit.disabled);
+    const fitted = topTick();
+    c.ok('logo: bits axis starts fitted to a weakly specific protease',
+         fitted < 4, 'fitted to ' + fitted);
     c.ok('logo: hint warns the fitted axis is not comparable',
          /axis is fitted to this matrix/i.test(p.text()));
+
+    fit.checked = false;
+    fit.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await tick(80);
+    c.ok('logo: unticking restores the full axis, which reaches 4, not 2',
+         topTick() === 4, 'full ' + topTick() + ', fitted was ' + fitted);
+    c.ok('logo: hint names the log2(20) ceiling', /4\.32 bits/.test(p.text()));
     c.ok('logo: no page errors', p.errors.length === 0, p.errors.join(' | '));
     p.close();
   }
