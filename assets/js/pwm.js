@@ -180,15 +180,48 @@
     W: '#2d2f4a', F: '#2d2f4a', M: '#2d2f4a'
   };
 
-  /* mode: 'bits' (information content, max 4.32) or 'prob' (probability, max 1) */
-  function logoSVG(code, mode) {
+  /* The tallest a protein logo column can be: log2(20) bits, not the 2 bits of
+     a four-letter DNA alphabet. */
+  var MAX_BITS = Math.log2(20);
+
+  /* Pick a round tick step giving at most five intervals up to maxVal. */
+  function axisFor(maxVal) {
+    var steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2];
+    for (var i = 0; i < steps.length; i++) {
+      var n = Math.ceil(maxVal / steps[i]);
+      if (n <= 5) return { max: n * steps[i], step: steps[i] };
+    }
+    return { max: Math.ceil(maxVal), step: 1 };
+  }
+
+  /* mode: 'bits' (information content, max 4.32) or 'prob' (probability, max 1).
+     opts.fit scales the bits axis to this matrix instead of the full 4.32, which
+     makes the weakly specific proteases legible; it has no effect in probability
+     mode, where every column sums to 1 by construction. */
+  function logoSVG(code, mode, opts) {
     var probs = probabilities(code);
     if (!probs) return '';
     mode = mode || 'bits';
+    opts = opts || {};
 
     var colW = 76, padL = 52, padB = 36, padT = 14, plotH = 190;
     var W = padL + colW * 6 + 14, H = padT + plotH + padB;
-    var maxY = mode === 'bits' ? Math.log2(20) : 1;
+
+    var maxY, ticks = [], step, t;
+    if (mode === 'bits') {
+      if (opts.fit) {
+        var axis = axisFor(Math.max(Math.max.apply(null, probs.map(infoContent)), 0.05));
+        maxY = axis.max;
+        step = axis.step;
+      } else {
+        maxY = MAX_BITS;
+        step = 1;
+      }
+      for (t = 0; t <= maxY + 1e-9; t += step) ticks.push(Math.round(t * 100) / 100);
+    } else {
+      maxY = 1;
+      ticks = [0, 0.25, 0.5, 0.75, 1];
+    }
 
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" ' +
             'style="max-width:' + W + 'px;height:auto" preserveAspectRatio="xMinYMid meet" ' +
@@ -197,9 +230,8 @@
     // axis
     s += '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) +
          '" stroke="#b9bcd0" stroke-width="1"/>';
-    var ticks = mode === 'bits' ? [0, 1, 2, 3, 4] : [0, 0.25, 0.5, 0.75, 1];
     ticks.forEach(function (t) {
-      if (t > maxY) return;
+      if (t > maxY + 1e-9) return;
       var y = padT + plotH - (t / maxY) * plotH;
       s += '<line x1="' + (padL - 4) + '" y1="' + y + '" x2="' + padL + '" y2="' + y +
            '" stroke="#b9bcd0"/>' +
@@ -214,8 +246,11 @@
       var x0 = padL + k * colW;
       var total = mode === 'bits' ? infoContent(probs[k]) : 1;
 
+      // Drop letters too short to read; the cutoff is a fraction of the axis,
+      // so it still makes sense once the axis is fitted to the matrix.
+      var minShown = 0.004 * maxY;
       var stack = probs[k].map(function (p, ai) { return { aa: D.aas[ai], p: p }; })
-                          .filter(function (o) { return o.p * total > 0.012; })
+                          .filter(function (o) { return o.p * total > minShown; })
                           .sort(function (a, b) { return a.p - b.p; });   // small at top
 
       var y = padT + plotH;   // build upward from the baseline
@@ -263,6 +298,7 @@
     probabilities: probabilities,
     infoContent: infoContent,
     heatmapHTML: heatmapHTML,
-    logoSVG: logoSVG
+    logoSVG: logoSVG,
+    MAX_BITS: MAX_BITS
   };
 })(window);

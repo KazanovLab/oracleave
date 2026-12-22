@@ -49,6 +49,48 @@ async function run() {
     c.ok('detail: no page errors', p.errors.length === 0, p.errors.join(' | '));
     p.close();
   }
+
+  /* The logo axis: probability by default, and the bits axis can be fitted.
+     A protein logo runs to log2(20) = 4.32 bits, not the 2 bits of a DNA logo. */
+  {
+    const p = await loadPage('protease.html', '?code=M10.003');
+    const w = p.window, d = p.document;
+    const topTick = () => {
+      const labels = [...d.querySelectorAll('#logo svg text')]
+        .filter((t) => t.getAttribute('text-anchor') === 'end')
+        .map((t) => parseFloat(t.textContent));
+      return Math.max(...labels);
+    };
+    const pick = (value) => {
+      const r = d.querySelector('input[name=lmode][value="' + value + '"]');
+      r.checked = true;
+      r.dispatchEvent(new w.Event('change', { bubbles: true }));
+    };
+
+    c.ok('logo: probability is the default view',
+         d.querySelector('input[name=lmode]:checked').value === 'prob');
+    c.ok('logo: probability axis runs to 1', topTick() === 1, topTick());
+    c.ok('logo: fitting is disabled in probability mode',
+         d.getElementById('lfit').disabled);
+
+    pick('bits');
+    await tick(80);
+    c.ok('logo: full bits axis reaches 4, not 2', topTick() === 4, topTick());
+    c.ok('logo: hint names the log2(20) ceiling', /4\.32 bits/.test(p.text()));
+    c.ok('logo: fitting is available in bits mode', !d.getElementById('lfit').disabled);
+
+    const full = topTick();
+    const fit = d.getElementById('lfit');
+    fit.checked = true;
+    fit.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await tick(80);
+    c.ok('logo: fitted axis is tighter for a weakly specific protease',
+         topTick() < full, 'fitted to ' + topTick() + ', full ' + full);
+    c.ok('logo: hint warns the fitted axis is not comparable',
+         /axis is fitted to this matrix/i.test(p.text()));
+    c.ok('logo: no page errors', p.errors.length === 0, p.errors.join(' | '));
+    p.close();
+  }
   {
     const p = await loadPage('protease.html', '?code=NOPE.999');
     c.ok('detail: unknown code handled', p.text().includes('Protease not found'));

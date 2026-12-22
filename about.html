@@ -104,8 +104,12 @@
   </p>
   <p class="hint">
     Sequence logos on the protease pages are derived from the matrices by converting log-odds
-    values back to residue probabilities, then scaling letter heights by the information content
-    of each subsite.
+    values back to residue probabilities. They are shown as probabilities by default, each column
+    summing to 1; an information-content view is also available, where letter heights are scaled
+    by the information of the subsite. Note that a protein logo runs to log<sub>2</sub>20 = 4.32
+    bits, not the 2 bits of a four-letter DNA alphabet &mdash; 24 of the 169 matrices exceed 2
+    bits at their most informative subsite. Since the median matrix peaks near 0.8 bits, that
+    view also offers an axis fitted to the matrix in hand.
   </p>
 
   <h3>Structural susceptibility</h3>
