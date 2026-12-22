@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="assets/js/site.js"></script>
+<script>Site.chrome('download');</script>
+
+<main class="wrap">
+  <h1>Download</h1>
+  <p class="lede">Bulk downloads of Oracleve data: specificity models, protease annotation and proteome-wide cleavage-site predictions.</p>
+  <div id="slot"></div>
+  <div class="note">
+    <b>Planned layout.</b>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li>Predictions for the whole human proteome, per protease and as one archive.</li>
+      <li>The 169 position weight matrices and the protease annotation table.</li>
+      <li>Both reference implementations, for sequence and for structural scoring.</li>
+    </ul>
+  </div>
+  <div class="note">In the meantime, every table on this site has an <b>Export CSV</b> button, and each protease page can export its matrix. The reference implementations are available from <a href="https://github.com/KazanovLab/ProteaseSpecificityModels" target="_blank" rel="noopener">ProteaseSpecificityModels</a> and <a href="https://github.com/KazanovLab/ProteolysisStructuralPrediction" target="_blank" rel="noopener">ProteolysisStructuralPrediction</a>.</div>
+</main>
+
+<script>
+  document.getElementById('slot').innerHTML = Site.inDevelopment({
+    what: 'Proteome-wide predictions have not been generated yet, so there is nothing to serve from this page yet.',
+    requires: [
+      'Proteome-wide cleavage-site predictions for all 169 specificity models',
+      'A decision on the distribution format and on how verified sites are flagged',
+      'Hosting for the resulting files, which will be large'
+    ]
+  });
+  Site.footer();
+</script>
+</body>
+</html>

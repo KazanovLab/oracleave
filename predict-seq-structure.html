@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict by sequence and structure — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="assets/js/site.js"></script>
+<script>Site.chrome('seqstr');</script>
+
+<main class="wrap">
+  <h1>Prediction of cleavage sites by sequence and structure</h1>
+  <p class="lede">Combine the sequence specificity of a chosen protease with the structural susceptibility of each peptide bond, computed from an experimental or AlphaFold structure.</p>
+  <div id="slot"></div>
+  <div class="note">
+    <b>Planned layout.</b>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li>A drop-down of proteases with a specificity model.</li>
+      <li>A PDB file chooser, or a structure fetched by PDB ID or UniProt accession.</li>
+      <li>A result table: position, sequence context (&plusmn;5 aa), PWM score, structural score.</li>
+      <li>Toggles for all positions versus called cleavages, and for displaying solvent accessibility and B-factor.</li>
+      <li>Sites shown both in the sequence and on the structure; export to CSV.</li>
+    </ul>
+  </div>
+  <div class="note">The sequence half of this analysis is already available on the <a href="predict-sequence.html">Predict by sequence</a> page.</div>
+</main>
+
+<script>
+  document.getElementById('slot').innerHTML = Site.inDevelopment({
+    what: 'The structural model needs DSSP, structure parsing and sequence alignment, which cannot run inside a browser. This page needs a compute back end to run the published method.',
+    requires: [
+      'A server able to run ProteolysisStructuralPrediction (Python, Biopython, DSSP, Clustal Omega, and UCSF Chimera for the 3D rendering)',
+      'An upload endpoint for user PDB files, plus fetching from PDB and AlphaFold DB',
+      'A 3D viewer in the page for colour-mapped scores and structural features'
+    ]
+  });
+  Site.footer();
+</script>
+</body>
+</html>

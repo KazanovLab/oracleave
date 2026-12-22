@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleavage sites by protease — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="assets/js/site.js"></script>
+<script>Site.chrome('by-protease');</script>
+
+<main class="wrap">
+  <h1>Human cleavage sites by protease</h1>
+  <p class="lede">Choose a protease and browse the human proteins it is predicted to cleave, ranked by their best cleavage score, with the sites mapped onto protein structure.</p>
+  <div id="slot"></div>
+  <div class="note">
+    <b>Planned layout.</b>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li>A searchable drop-down of proteases at the top of the page.</li>
+      <li>A table of human proteins: UniProt ID, protein name, number of cleavages, maximum score.</li>
+      <li>Selecting a protein opens a second table of its individual sites: position, sequence context (&plusmn;5 aa), score, and whether the site is experimentally confirmed.</li>
+      <li>A structure viewer alongside, with all sites marked and the selected site highlighted.</li>
+      <li>A switch between predicted sites, known sites, or both.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+  document.getElementById('slot').innerHTML = Site.inDevelopment({
+    what: 'This page needs cleavage-site predictions precomputed across the whole human proteome, together with a curated set of experimentally verified sites. Neither dataset is part of the current data release.',
+    requires: [
+      'Human proteome sequences (reference proteome FASTA)',
+      'PWM scores for every peptide bond of every human protein',
+      'A score threshold per protease defining a called site',
+      'Experimentally verified cleavage sites, to flag confirmed entries',
+      'Structures (PDB or AlphaFold) for mapping sites onto a 3D view'
+    ]
+  });
+  Site.footer();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proteolytic network — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="assets/js/site.js"></script>
+<script>Site.chrome('network');</script>
+
+<main class="wrap">
+  <h1>Human proteolytic network</h1>
+  <p class="lede">An interactive graph of the human proteolytic network: proteases linked to the substrates they cleave, focused on any protein or protease you choose.</p>
+  <div id="slot"></div>
+  <div class="note">
+    <b>Planned layout.</b>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li>A focus selector for a protein or protease.</li>
+      <li>A force-directed graph of the surrounding network, expandable node by node.</li>
+      <li>Edge styling by score and by experimental support.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+  document.getElementById('slot').innerHTML = Site.inDevelopment({
+    what: 'The network is built from proteome-wide cleavage predictions, so it waits on the same dataset as the two site-browsing pages.',
+    requires: [
+      'Proteome-wide cleavage-site predictions',
+      'A calling threshold, to decide which protease&ndash;substrate edges exist',
+      'Experimentally verified protease&ndash;substrate pairs, to weight edges by evidence',
+      'Optionally, localization and expression data, so edges can be restricted to proteases and substrates that actually meet in a cell'
+    ]
+  });
+  Site.footer();
+</script>
+</body>
+</html>

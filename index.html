@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracleve — proteases and proteolytic cleavage sites</title>
+<meta name="description" content="Oracleve: specificity models, structural susceptibility and cleavage-site prediction for the human degradome.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="data/pwms.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/pwm.js"></script>
+<script>Site.chrome('home');</script>
+
+<main class="wrap">
+
+  <h1>The human proteolytic network, predicted and catalogued</h1>
+  <p class="lede">
+    <b>Oracleve</b> &mdash; from <i>oracle</i> (prediction) and <i>cleave</i> (proteolytic scission) &mdash;
+    brings together what is known about human proteases and what can be predicted about where
+    they cut. Version&nbsp;0.1 provides the catalogue of 962 human peptidases, position weight matrix (PWM)
+    specificity models for 169 of them, and sequence-based cleavage-site prediction that runs
+    entirely in your browser.
+  </p>
+
+  <h2>Browse</h2>
+  <div class="tiles">
+    <a class="tile" href="proteases.html">
+      <span class="st st-live">Available</span>
+      <h3>List of human proteases</h3>
+      <p>All MEROPS peptidases annotated in human, filterable by code, name and catalytic type,
+         with specificity-model availability.</p>
+    </a>
+    <a class="tile" href="cleavages-by-protease.html">
+      <span class="st st-soon">In development</span>
+      <h3>Cleavage sites by protease</h3>
+      <p>Choose a protease, see human proteins ranked by their best cleavage score, with sites
+         mapped onto structure.</p>
+    </a>
+    <a class="tile" href="cleavages-by-protein.html">
+      <span class="st st-soon">In development</span>
+      <h3>Cleavage sites by protein</h3>
+      <p>Choose a protein, see the proteases predicted to cleave it, ranked by score.</p>
+    </a>
+    <a class="tile" href="network.html">
+      <span class="st st-soon">In development</span>
+      <h3>Proteolytic network</h3>
+      <p>Interactive graph of protease&ndash;substrate relationships across the human proteome.</p>
+    </a>
+  </div>
+
+  <h2>Prediction tools</h2>
+  <div class="tiles">
+    <a class="tile" href="predict-sequence.html">
+      <span class="st st-live">Available</span>
+      <h3>By sequence only</h3>
+      <p>Score every peptide bond of your sequence with the PWM of a chosen protease.
+         Export results to CSV.</p>
+    </a>
+    <a class="tile" href="predict-degradome.html">
+      <span class="st st-live">Available</span>
+      <h3>Against the human degradome</h3>
+      <p>Score one sequence against all 169 specificity models at once and see which proteases
+         are predicted to cut it.</p>
+    </a>
+    <a class="tile" href="predict-seq-structure.html">
+      <span class="st st-soon">In development</span>
+      <h3>By sequence and structure</h3>
+      <p>Combine PWM specificity with structural susceptibility computed from an experimental
+         or AlphaFold structure.</p>
+    </a>
+    <a class="tile" href="predict-structure.html">
+      <span class="st st-soon">In development</span>
+      <h3>By structure only</h3>
+      <p>Structural susceptibility to proteolysis for every peptide bond, from a PDB or
+         AlphaFold model.</p>
+    </a>
+  </div>
+
+  <h2>How the predictions work</h2>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3 style="margin-top:0">Sequence specificity (PWM)</h3>
+      <p style="font-size:14px;color:var(--muted)">
+        Each protease with at least eight recorded proteolytic events in MEROPS has a position
+        weight matrix covering six subsites around the scissile bond:
+      </p>
+      <p class="ctx" style="font-size:15px;text-align:center;margin:14px 0">
+        P3&nbsp;&nbsp;P2&nbsp;&nbsp;<span class="p1">P1</span><span class="cut">&nbsp;|&nbsp;</span>P1'&nbsp;&nbsp;P2'&nbsp;&nbsp;P3'
+      </p>
+      <p style="font-size:14px;color:var(--muted)">
+        The score of a bond is the sum of the six matrix values of the residues occupying those
+        subsites. Higher is more favourable. Subsites that fall beyond a terminus contribute nothing.
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Structural susceptibility</h3>
+      <p style="font-size:14px;color:var(--muted)">
+        A complementary model scores each peptide bond from 0 to 1 by how exposed and flexible it
+        is in the folded protein, using solvent accessibility, secondary structure, loop length,
+        proximity to the termini, and B-factor or AlphaFold confidence.
+      </p>
+      <p style="font-size:14px;color:var(--muted)">
+        It needs DSSP and structure parsing, so it cannot run in a browser. The pages that use it
+        are marked <i>in development</i> pending a compute back end.
+      </p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Version 0.1 scope.</b> Pages that enumerate cleavage sites across the human proteome, and the
+    proteolytic-network view, require precomputed proteome-wide predictions and a curated set of
+    experimentally verified cleavage sites. Those datasets are not yet assembled, so those pages
+    are placeholders. See <a href="about.html">About</a> for the full status.
+  </div>
+
+</main>
+
+<script>
+  Site.footer();
+</script>
+</body>
+</html>

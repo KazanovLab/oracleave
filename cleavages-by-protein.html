@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleavage sites by protein — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="assets/js/site.js"></script>
+<script>Site.chrome('by-protein');</script>
+
+<main class="wrap">
+  <h1>Human cleavage sites by protein</h1>
+  <p class="lede">Choose a human protein and see which proteases are predicted to cleave it, ranked by their best cleavage score.</p>
+  <div id="slot"></div>
+  <div class="note">
+    <b>Planned layout.</b>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li>A searchable drop-down of human proteins at the top of the page.</li>
+      <li>A table of proteases: MEROPS code, protease name, number of cleavages, maximum score.</li>
+      <li>Selecting a protease opens its individual sites: position, sequence context (&plusmn;5 aa), score, confirmed status.</li>
+      <li>A structure viewer with the sites highlighted.</li>
+      <li>A switch between predicted sites, known sites, or both.</li>
+    </ul>
+  </div>
+  <div class="note">In the meantime, <a href="predict-degradome.html">Predict against the human degradome</a> answers the same question for any sequence you paste in, computed on the fly.</div>
+</main>
+
+<script>
+  document.getElementById('slot').innerHTML = Site.inDevelopment({
+    what: 'This is the transpose of the by-protease view and depends on the same proteome-wide predictions and verified-site annotation.',
+    requires: [
+      'Human proteome sequences (reference proteome FASTA)',
+      'PWM scores for every peptide bond of every human protein',
+      'A score threshold per protease defining a called site',
+      'Experimentally verified cleavage sites, to flag confirmed entries',
+      'Structures (PDB or AlphaFold) for mapping sites onto a 3D view'
+    ]
+  });
+  Site.footer();
+</script>
+</body>
+</html>

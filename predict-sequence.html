@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict cleavage sites by sequence — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="data/pwms.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/pwm.js"></script>
+<script src="assets/js/example.js"></script>
+<script>Site.chrome('seq');</script>
+
+<main class="wrap">
+  <h1>Prediction of cleavage sites by sequence</h1>
+  <p class="lede">
+    Score every peptide bond of one or more sequences with the specificity model of a chosen
+    protease. Everything runs in your browser &mdash; your sequences are never uploaded.
+  </p>
+  <p class="hint" style="margin:-14px 0 22px">Specificity models: Matveev E.V., Ponomarev G.V., Kazanov M.D., <i>Mol. Biol.</i> 2024, 58, 346&ndash;352, <a href="https://doi.org/10.1134/S0026893324020122" target="_blank" rel="noopener">doi:10.1134/S0026893324020122</a>.</p>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:14px">
+      <div style="flex:1 1 220px">
+        <label class="fld" for="psearch">Find protease</label>
+        <input type="search" id="psearch" placeholder="caspase, MMP, S01…">
+      </div>
+      <div style="flex:2 1 340px">
+        <label class="fld" for="protease">Protease (with specificity model)</label>
+        <select id="protease"></select>
+      </div>
+      <a class="btn btn-ghost" id="plink" href="#">Protease page</a>
+    </div>
+
+    <label class="fld" for="seq">Sequence &mdash; FASTA, or a single bare sequence</label>
+    <textarea id="seq" rows="8" spellcheck="false" placeholder="&gt;sp|P05067|A4_HUMAN Amyloid-beta precursor protein
+MLPGLALLLLAAWTARALEVPTDGNAGLLAEPQIAMFCGRLNMHMNVQNGKWDSDPSGTKT…"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn btn-ghost btn-sm" id="example">Load example (P05067)</button>
+      <button class="btn btn-ghost btn-sm" id="clear">Clear</button>
+      <span class="hint" id="seqinfo" style="margin:0 0 0 auto"></span>
+    </div>
+
+    <div class="row" style="margin-top:16px;align-items:center">
+      <button class="btn" id="run">Run prediction</button>
+      <label class="check"><input type="checkbox" id="all"> Show all scores</label>
+      <div style="width:150px">
+        <label class="fld" for="thr">Score threshold</label>
+        <input type="number" id="thr" step="0.5" value="0">
+      </div>
+      <span class="hint" style="max-width:330px">
+        With the box unticked only bonds scoring above the threshold are listed.
+      </span>
+    </div>
+  </div>
+
+  <div id="out"></div>
+</main>
+
+<script>
+(function () {
+  var withPWM = (window.PROTEASES || []).filter(function (p) { return p.pwm; })
+                 .sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  var selEl = document.getElementById('protease');
+  var out = document.getElementById('out');
+  var results = null;   // { code, name, seqs:[{id,seq,hits:[]}] }
+
+  function fillOptions(filter) {
+    var q = (filter || '').trim().toLowerCase();
+    var keep = withPWM.filter(function (p) {
+      return !q || (p.code + ' ' + p.name).toLowerCase().indexOf(q) >= 0;
+    });
+    var prev = selEl.value;
+    selEl.innerHTML = keep.map(function (p) {
+      return '<option value="' + Site.esc(p.code) + '">' + Site.esc(p.name) +
+             ' \u2014 ' + Site.esc(p.code) + '</option>';
+    }).join('');
+    if (keep.some(function (p) { return p.code === prev; })) selEl.value = prev;
+    if (!keep.length) selEl.innerHTML = '<option value="">no match</option>';
+    syncLink();
+  }
+
+  function syncLink() {
+    var a = document.getElementById('plink');
+    a.href = selEl.value ? 'protease.html?code=' + encodeURIComponent(selEl.value) : '#';
+  }
+
+  fillOptions('');
+  var preset = Site.param('code');
+  if (preset && withPWM.some(function (p) { return p.code === preset; })) selEl.value = preset;
+  syncLink();
+
+  document.getElementById('psearch').addEventListener('input', Site.debounce(function (e) {
+    fillOptions(e.target.value);
+  }, 120));
+  selEl.addEventListener('change', syncLink);
+
+  var seqEl = document.getElementById('seq');
+  function seqInfo() {
+    var recs = PWM.parseFasta(seqEl.value);
+    var total = recs.reduce(function (a, r) { return a + r.seq.length; }, 0);
+    document.getElementById('seqinfo').textContent = recs.length
+      ? recs.length + (recs.length === 1 ? ' sequence, ' : ' sequences, ') +
+        total.toLocaleString('en-US') + ' residues'
+      : '';
+  }
+  seqEl.addEventListener('input', Site.debounce(seqInfo, 150));
+
+  document.getElementById('clear').addEventListener('click', function () {
+    seqEl.value = ''; seqInfo(); out.innerHTML = ''; results = null;
+  });
+
+  document.getElementById('example').addEventListener('click', function () {
+    seqEl.value = '>' + window.EXAMPLE_FASTA.header + '\n' + window.EXAMPLE_FASTA.seq;
+    seqInfo();
+  });
+
+  document.getElementById('run').addEventListener('click', run);
+
+  function run() {
+    var code = selEl.value;
+    if (!code || !PWM.has(code)) { alert('Choose a protease with a specificity model.'); return; }
+    var recs = PWM.parseFasta(seqEl.value);
+    if (!recs.length) { alert('Paste at least one sequence.'); return; }
+
+    var showAll = document.getElementById('all').checked;
+    var thr = parseFloat(document.getElementById('thr').value);
+    if (isNaN(thr)) thr = 0;
+
+    var prot = withPWM.filter(function (p) { return p.code === code; })[0];
+    results = { code: code, name: prot.name, thr: thr, all: showAll, seqs: [] };
+
+    recs.forEach(function (r) {
+      var sc = PWM.score(r.seq, code);
+      var hits = [];
+      for (var i = 0; i < sc.length; i++) {
+        if (isNaN(sc[i])) continue;
+        if (!showAll && sc[i] <= thr) continue;
+        hits.push({ pos: i + 1, score: sc[i] });
+      }
+      hits.sort(function (a, b) { return b.score - a.score; });
+      results.seqs.push({ id: r.id, desc: r.desc, seq: r.seq, scores: sc, hits: hits });
+    });
+
+    render();
+  }
+
+  function render() {
+    var R = results;
+    var maxS = PWM.maxScore(R.code);
+    var nHits = R.seqs.reduce(function (a, s) { return a + s.hits.length; }, 0);
+
+    var html =
+      '<h2>Predicted cleavage sites</h2>' +
+      '<p class="lede"><b>' + Site.esc(R.name) + '</b> (' + Site.esc(R.code) + ') &mdash; ' +
+        nHits.toLocaleString('en-US') + (R.all ? ' scored bonds' : ' bonds above score ' + R.thr) +
+        ' in ' + R.seqs.length + (R.seqs.length === 1 ? ' sequence' : ' sequences') +
+        '. Maximum attainable score for this matrix: ' + maxS.toFixed(2) + '.</p>';
+
+    if (!nHits) {
+      html += '<div class="card"><p style="margin:0;color:var(--muted)">No peptide bond scores ' +
+              'above the threshold. Lower the threshold, or tick &ldquo;Show all scores&rdquo;.</p></div>';
+      out.innerHTML = html;
+      return;
+    }
+
+    html +=
+      '<div class="grid" style="grid-template-columns:minmax(380px,1.1fr) minmax(320px,1fr)">' +
+        '<div class="card flush">' +
+          '<div class="toolbar">' +
+            '<button class="btn btn-ghost btn-sm" id="csv">Export CSV</button>' +
+            '<span class="count">' + nHits.toLocaleString('en-US') + ' sites</span>' +
+          '</div>' +
+          '<div class="table-scroll"><table class="data"><thead><tr>' +
+            '<th>Protein ID</th><th class="num">Position</th>' +
+            '<th>Sequence context (&plusmn;5 aa)</th><th class="num">Score</th>' +
+          '</tr></thead><tbody id="rows"></tbody></table></div>' +
+        '</div>' +
+        '<div class="card" id="seqpanel">' +
+          '<h3 style="margin-top:0">Sequence view</h3>' +
+          '<p class="hint" style="margin-top:0">Select a site in the table to locate it in the sequence.</p>' +
+          '<div id="seqview"></div>' +
+        '</div>' +
+      '</div>';
+
+    out.innerHTML = html;
+
+    // Cap the rendered table; everything is still exported to CSV.
+    var LIMIT = 2000;
+    var flat = [];
+    R.seqs.forEach(function (s, si) {
+      s.hits.forEach(function (h) { flat.push({ si: si, id: s.id, pos: h.pos, score: h.score }); });
+    });
+    flat.sort(function (a, b) { return b.score - a.score; });
+    var shown = flat.slice(0, LIMIT);
+
+    document.getElementById('rows').innerHTML = shown.map(function (h, i) {
+      return '<tr class="clickable" data-i="' + i + '">' +
+        '<td class="mono">' + Site.esc(h.id) + '</td>' +
+        '<td class="num">' + h.pos + '</td>' +
+        '<td>' + PWM.contextHTML(R.seqs[h.si].seq, h.pos, 5) + '</td>' +
+        '<td class="num">' + h.score.toFixed(3) + '</td></tr>';
+    }).join('');
+
+    if (flat.length > LIMIT) {
+      document.querySelector('#rows').insertAdjacentHTML('afterend',
+        '<tfoot><tr><td colspan="4" class="hint" style="padding:10px 12px">Showing the top ' +
+        LIMIT.toLocaleString('en-US') + ' of ' + flat.length.toLocaleString('en-US') +
+        ' sites. Export to CSV for the complete list.</td></tr></tfoot>');
+    }
+
+    document.getElementById('rows').addEventListener('click', function (e) {
+      var tr = e.target.closest('tr');
+      if (!tr) return;
+      document.querySelectorAll('#rows tr').forEach(function (r) { r.classList.remove('sel'); });
+      tr.classList.add('sel');
+      var h = shown[+tr.dataset.i];
+      showSequence(R.seqs[h.si], h.pos);
+    });
+
+    document.getElementById('csv').addEventListener('click', function () {
+      var rows = [['Protein_ID', 'Position', 'Sequence_context', 'Score', 'MEROPS_code', 'Protease']];
+      R.seqs.forEach(function (s) {
+        s.hits.forEach(function (h) {
+          rows.push([s.id, h.pos, PWM.context(s.seq, h.pos, 5).text, h.score, R.code, R.name]);
+        });
+      });
+      Site.downloadCSV('oracleve_' + R.code + '_sites.csv', rows);
+    });
+
+    showSequence(R.seqs[shown[0].si], shown[0].pos);
+    document.querySelector('#rows tr').classList.add('sel');
+  }
+
+  function showSequence(s, cur) {
+    var marks = {};
+    s.hits.forEach(function (h) { marks[h.pos] = true; });
+    var html = '', CHUNK = 60;
+    for (var i = 0; i < s.seq.length; i += CHUNK) {
+      var line = '';
+      for (var j = i; j < Math.min(i + CHUNK, s.seq.length); j++) {
+        var p = j + 1, cls = '';
+        if (p === cur) cls = 'site-cur';
+        else if (marks[p]) cls = 'site';
+        line += cls ? '<span class="' + cls + '">' + s.seq.charAt(j) + '</span>' : s.seq.charAt(j);
+      }
+      html += '<div><span class="idx">' + String(i + 1).padStart(5, ' ')
+                 .replace(/ /g, '&nbsp;') + '&nbsp;&nbsp;</span>' + line + '</div>';
+    }
+    document.getElementById('seqview').innerHTML =
+      '<p style="font-size:13px;margin:0 0 8px"><b class="mono">' + Site.esc(s.id) + '</b> &middot; ' +
+      s.seq.length + ' aa &middot; cleavage after residue <b>' + cur + '</b> ' +
+      '(' + Site.esc(s.seq.charAt(cur - 1)) + ')</p>' +
+      '<div class="seqbox">' + html + '</div>' +
+      '<p class="hint">Highlighted residues are the P1 position of a listed site; the selected ' +
+      'site is shown in amber. Cleavage occurs after the highlighted residue.</p>';
+  }
+
+
+  Site.footer();
+})();
+</script>
+</body>
+</html>

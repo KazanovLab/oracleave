@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict by structure only — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="assets/js/site.js"></script>
+<script>Site.chrome('str');</script>
+
+<main class="wrap">
+  <h1>Prediction of cleavage sites by structure only</h1>
+  <p class="lede">Score every peptide bond of a structure from 0 to 1 by how structurally susceptible it is to proteolysis, independently of any particular protease.</p>
+  <div id="slot"></div>
+  <div class="note">
+    <b>Planned layout.</b>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li>A PDB file chooser, or a structure fetched by PDB ID or UniProt accession.</li>
+      <li>A result table: position and structural score; export to CSV.</li>
+      <li>Scores colour-mapped onto the structure.</li>
+      <li>Optional display of the underlying features: solvent accessibility, secondary structure, loop length, proximity to the termini, B-factor or AlphaFold confidence.</li>
+    </ul>
+  </div>
+  <div class="note">The method is described in Matveev <i>et al.</i>, Int. J. Mol. Sci. 2023, 24, 10761, and the reference implementation is available from the <a href="https://github.com/KazanovLab/ProteolysisStructuralPrediction" target="_blank" rel="noopener">KazanovLab GitHub repository</a>.</div>
+</main>
+
+<script>
+  document.getElementById('slot').innerHTML = Site.inDevelopment({
+    what: 'The structural model needs DSSP, structure parsing and sequence alignment, which cannot run inside a browser. This page needs a compute back end to run the published method.',
+    requires: [
+      'A server able to run ProteolysisStructuralPrediction (Python, Biopython, DSSP, Clustal Omega, and UCSF Chimera for the 3D rendering)',
+      'An upload endpoint for user PDB files, plus fetching from PDB and AlphaFold DB',
+      'A 3D viewer in the page for colour-mapped scores and structural features'
+    ]
+  });
+  Site.footer();
+</script>
+</body>
+</html>

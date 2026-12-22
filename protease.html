@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protease — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="data/pwms.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/pwm.js"></script>
+<script>Site.chrome('proteases');</script>
+
+<main class="wrap" id="main"></main>
+
+<script>
+(function () {
+  var code = Site.param('code');
+  var main = document.getElementById('main');
+  var P = (window.PROTEASES || []).filter(function (p) { return p.code === code; })[0];
+
+  if (!P) {
+    main.innerHTML = '<h1>Protease not found</h1>' +
+      '<p class="lede">No MEROPS entry matches <code>' + Site.esc(code || '(none)') + '</code>.</p>' +
+      '<p><a class="btn" href="proteases.html">Back to the protease list</a></p>';
+    Site.footer();
+    return;
+  }
+
+  document.title = P.code + ' ' + P.name + ' — Oracleve';
+
+  var hasPWM = PWM.has(P.code);
+
+  var head =
+    '<p style="margin:0 0 4px"><a href="proteases.html">&larr; All proteases</a></p>' +
+    '<h1>' + Site.esc(P.name) + '</h1>' +
+    '<p class="lede"><span class="mono" style="font-family:var(--mono)">' + Site.esc(P.code) + '</span> &nbsp;' +
+      Site.typeTag(P.code, P.type) + ' peptidase &nbsp;' +
+      (hasPWM ? '<span class="tag tag-yes">specificity model available</span>'
+              : '<span class="tag tag-no">no specificity model</span>') +
+    '</p>';
+
+  var ids = P.uniprot.length
+    ? P.uniprot.map(function (u) {
+        return '<a href="' + Site.uniprotUrl(u) + '" target="_blank" rel="noopener">' + Site.esc(u) + '</a>';
+      }).join(', ') + (P.n_uniprot > P.uniprot.length ? ' &hellip; (' + P.n_uniprot + ' total)' : '')
+    : '<span class="hint">none recorded</span>';
+
+  var ident =
+    '<div class="card"><h3 style="margin-top:0">Identifiers</h3>' +
+    '<table class="data" style="font-size:13.5px"><tbody>' +
+      '<tr><td style="width:190px;color:var(--muted)">MEROPS code</td><td class="mono">' + Site.esc(P.code) + '</td></tr>' +
+      '<tr><td style="color:var(--muted)">Name</td><td>' + Site.esc(P.name) + '</td></tr>' +
+      '<tr><td style="color:var(--muted)">Catalytic type</td><td>' + Site.typeTag(P.code, P.type) + '</td></tr>' +
+      '<tr><td style="color:var(--muted)">UniProt</td><td class="mono">' + ids + '</td></tr>' +
+      '<tr><td style="color:var(--muted)">MEROPS entry</td><td><a href="' + Site.meropsUrl(P.code) +
+        '" target="_blank" rel="noopener">ebi.ac.uk/merops &#8599;</a></td></tr>' +
+    '</tbody></table></div>';
+
+  var annot =
+    '<div class="card"><h3 style="margin-top:0">Localization &amp; expression</h3>' +
+    Site.inDevelopment({
+      what: 'Subcellular localization and tissue-expression profiles are planned for this page.',
+      requires: [
+        'A protease &rarr; subcellular localization annotation file',
+        'A protease &rarr; tissue expression table (for the bar plot over tissues)'
+      ]
+    }) + '</div>';
+
+  var spec = '';
+  if (hasPWM) {
+    var maxS = PWM.maxScore(P.code), minS = PWM.minScore(P.code);
+    spec =
+      '<h2>Specificity model</h2>' +
+      '<p class="lede">Position weight matrix over the six subsites flanking the scissile bond. ' +
+        'The score of a peptide bond is the sum of the six values for the residues occupying ' +
+        'those subsites; for this matrix scores range from ' + minS.toFixed(2) + ' to ' +
+        maxS.toFixed(2) + '.</p>' +
+
+      '<div class="card">' +
+        '<div class="row" style="justify-content:space-between;align-items:center">' +
+          '<h3 style="margin:0">Sequence logo</h3>' +
+          '<div class="row" style="gap:14px">' +
+            '<label class="check"><input type="radio" name="lmode" value="bits" checked> Information content</label>' +
+            '<label class="check"><input type="radio" name="lmode" value="prob"> Probability</label>' +
+          '</div>' +
+        '</div>' +
+        '<div class="logo-wrap" id="logo" style="margin-top:12px"></div>' +
+        '<p class="hint">Residue probabilities are recovered from the log-odds values of the matrix. ' +
+          'Letter height is proportional to probability, scaled by the information content of the subsite.</p>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="row" style="justify-content:space-between;align-items:center">' +
+          '<h3 style="margin:0">Matrix</h3>' +
+          '<button class="btn btn-ghost btn-sm" id="pwmcsv">Export CSV</button>' +
+        '</div>' +
+        '<div style="overflow-x:auto;margin-top:12px">' + PWM.heatmapHTML(P.code) + '</div>' +
+        '<div class="legend"><span>disfavoured</span><span class="bar"></span><span>favoured</span></div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<h3 style="margin-top:0">Try it</h3>' +
+        '<p style="color:var(--muted);font-size:14px;margin-top:0">' +
+          'Score a sequence of your own against this matrix.</p>' +
+        '<a class="btn" href="predict-sequence.html?code=' + encodeURIComponent(P.code) + '">' +
+          'Predict cleavage sites with ' + Site.esc(P.name) + '</a>' +
+      '</div>';
+  } else {
+    spec =
+      '<h2>Specificity model</h2>' +
+      '<div class="card"><p style="margin:0;color:var(--muted)">' +
+        'No position weight matrix is available for this protease. Matrices were built only for ' +
+        'proteases with eight or more recorded proteolytic events in MEROPS ' +
+        '(169 of ' + (window.PROTEASES || []).length + ' human peptidases).' +
+      '</p></div>';
+  }
+
+  main.innerHTML = head + '<div class="grid grid-2">' + ident + annot + '</div>' + spec;
+
+  if (hasPWM) {
+    var logoEl = document.getElementById('logo');
+    function drawLogo() {
+      var mode = document.querySelector('input[name=lmode]:checked').value;
+      logoEl.innerHTML = PWM.logoSVG(P.code, mode);
+    }
+    document.querySelectorAll('input[name=lmode]').forEach(function (r) {
+      r.addEventListener('change', drawLogo);
+    });
+    drawLogo();
+
+    document.getElementById('pwmcsv').addEventListener('click', function () {
+      var m = PWM.matrix(P.code);
+      var rows = [['AA'].concat(PWM.positions)];
+      PWM.aas.forEach(function (aa, ai) {
+        rows.push([aa].concat(PWM.positions.map(function (_, k) { return m[k][ai]; })));
+      });
+      Site.downloadCSV(P.code + '_PWM.csv', rows);
+    });
+  }
+
+  Site.footer();
+})();
+</script>
+</body>
+</html>

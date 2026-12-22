@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>List of human proteases — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="data/pwms.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/pwm.js"></script>
+<script>Site.chrome('proteases');</script>
+
+<main class="wrap">
+  <h1>List of human proteases</h1>
+  <p class="lede">
+    Peptidases annotated in human in the MEROPS database. Filter by any column; click a row to
+    open the protease page.
+  </p>
+
+  <div class="card flush">
+    <div class="toolbar">
+      <div class="fld-group" style="flex:2 1 240px">
+        <label class="fld" for="q">Search code or name</label>
+        <input type="search" id="q" placeholder="e.g. S01.151, caspase, matrix metallo…">
+      </div>
+      <div class="fld-group">
+        <label class="fld" for="ftype">Catalytic type</label>
+        <select id="ftype"><option value="">All types</option></select>
+      </div>
+      <div class="fld-group">
+        <label class="fld" for="fpwm">Specificity model</label>
+        <select id="fpwm">
+          <option value="">All</option>
+          <option value="1">Has PWM</option>
+          <option value="0">No PWM</option>
+        </select>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="csv" style="margin-bottom:1px">Export CSV</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="table-scroll">
+      <table class="data" id="tbl">
+        <thead><tr>
+          <th class="sortable" data-k="code">MEROPS code <span class="arrow">&#9650;</span></th>
+          <th class="sortable" data-k="name">Protease name <span class="arrow"></span></th>
+          <th class="sortable" data-k="type">Catalytic type <span class="arrow"></span></th>
+          <th class="sortable" data-k="pwm">PWM <span class="arrow"></span></th>
+          <th>UniProt</th>
+          <th>Localization <span class="tag tag-no">soon</span></th>
+          <th>Tissue expression <span class="tag tag-no">soon</span></th>
+          <th>MEROPS</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="note note-warn">
+    <b>Not yet populated.</b> Subcellular localization and tissue-expression annotation are not
+    present in the current data files, so those two columns are placeholders. Once the annotation
+    files are supplied they will become filterable columns with icon summaries, as planned.
+  </div>
+</main>
+
+<script>
+(function () {
+  var DATA = window.PROTEASES || [];
+  var tbody = document.querySelector('#tbl tbody');
+  var sortKey = 'code', sortDir = 1;
+
+  // Populate the catalytic-type filter from the data itself.
+  var types = {};
+  DATA.forEach(function (p) { types[p.type] = (types[p.type] || 0) + 1; });
+  var sel = document.getElementById('ftype');
+  Object.keys(types).sort().forEach(function (t) {
+    var o = document.createElement('option');
+    o.value = t; o.textContent = t + ' (' + types[t] + ')';
+    sel.appendChild(o);
+  });
+
+  function current() {
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    var t = sel.value;
+    var w = document.getElementById('fpwm').value;
+    var rows = DATA.filter(function (p) {
+      if (t && p.type !== t) return false;
+      if (w === '1' && !p.pwm) return false;
+      if (w === '0' && p.pwm) return false;
+      if (q && (p.code + ' ' + p.name + ' ' + p.uniprot.join(' ')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    rows.sort(function (a, b) {
+      var x = a[sortKey], y = b[sortKey];
+      if (typeof x === 'boolean') { x = x ? 1 : 0; y = y ? 1 : 0; }
+      if (x < y) return -sortDir;
+      if (x > y) return sortDir;
+      return a.code < b.code ? -1 : 1;
+    });
+    return rows;
+  }
+
+  function render() {
+    var rows = current();
+    document.getElementById('count').textContent =
+      rows.length.toLocaleString('en-US') + ' of ' + DATA.length.toLocaleString('en-US') + ' proteases';
+
+    tbody.innerHTML = rows.map(function (p) {
+      var up = p.uniprot.length
+        ? '<a href="' + Site.uniprotUrl(p.uniprot[0]) + '" target="_blank" rel="noopener">' +
+          Site.esc(p.uniprot[0]) + '</a>' +
+          (p.n_uniprot > 1 ? ' <span class="tag">+' + (p.n_uniprot - 1) + '</span>' : '')
+        : '<span class="tag tag-no">&mdash;</span>';
+      return '<tr class="clickable" data-code="' + Site.esc(p.code) + '">' +
+        '<td class="mono"><a href="protease.html?code=' + encodeURIComponent(p.code) + '">' +
+          Site.esc(p.code) + '</a></td>' +
+        '<td>' + Site.esc(p.name) + '</td>' +
+        '<td>' + Site.typeTag(p.code, p.type) + '</td>' +
+        '<td>' + (p.pwm ? '<span class="tag tag-yes">yes</span>' : '<span class="tag tag-no">no</span>') + '</td>' +
+        '<td class="mono">' + up + '</td>' +
+        '<td class="hint">&mdash;</td><td class="hint">&mdash;</td>' +
+        '<td><a href="' + Site.meropsUrl(p.code) + '" target="_blank" rel="noopener" style="white-space:nowrap">entry&nbsp;&#8599;</a></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  tbody.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') return;
+    var tr = e.target.closest('tr');
+    if (tr && tr.dataset.code) location.href = 'protease.html?code=' + encodeURIComponent(tr.dataset.code);
+  });
+
+  document.querySelectorAll('th.sortable').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var k = th.dataset.k;
+      if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = 1; }
+      document.querySelectorAll('th.sortable .arrow').forEach(function (a) { a.innerHTML = ''; });
+      th.querySelector('.arrow').innerHTML = sortDir > 0 ? '&#9650;' : '&#9660;';
+      render();
+    });
+  });
+
+  ['q', 'ftype', 'fpwm'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', Site.debounce(render, 120));
+  });
+
+  document.getElementById('csv').addEventListener('click', function () {
+    var rows = [['MEROPS_code', 'Name', 'Catalytic_type', 'Has_PWM', 'UniProt_IDs', 'MEROPS_link']];
+    current().forEach(function (p) {
+      rows.push([p.code, p.name, p.type, p.pwm ? 'yes' : 'no', p.uniprot.join(';'), Site.meropsUrl(p.code)]);
+    });
+    Site.downloadCSV('oracleve_proteases.csv', rows);
+  });
+
+  render();
+  Site.footer();
+})();
+</script>
+</body>
+</html>

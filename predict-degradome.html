@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict cleavage sites against the human degradome — Oracleve</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<script src="data/proteases.js"></script>
+<script src="data/pwms.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/pwm.js"></script>
+<script src="assets/js/example.js"></script>
+<script>Site.chrome('degradome');</script>
+
+<main class="wrap">
+  <h1>Prediction against the human degradome</h1>
+  <p class="lede">
+    Score a single sequence against all specificity models at once to see which human proteases
+    are predicted to cleave it, and where. All computation happens in your browser.
+  </p>
+  <p class="hint" style="margin:-14px 0 22px">Specificity models: Matveev E.V., Ponomarev G.V., Kazanov M.D., <i>Mol. Biol.</i> 2024, 58, 346&ndash;352, <a href="https://doi.org/10.1134/S0026893324020122" target="_blank" rel="noopener">doi:10.1134/S0026893324020122</a>.</p>
+
+  <div class="card">
+    <label class="fld" for="seq">Sequence &mdash; FASTA, or a single bare sequence (one sequence only)</label>
+    <textarea id="seq" rows="8" spellcheck="false" placeholder="&gt;my_protein&#10;MLPGLALLLLAAWTARALEVPTDGNAGLLAEPQIAMFCGRLNMHMNVQNGKWDSDPSGTKT…"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn btn-ghost btn-sm" id="example">Load example (P05067)</button>
+      <button class="btn btn-ghost btn-sm" id="clear">Clear</button>
+      <span class="hint" id="seqinfo" style="margin:0 0 0 auto"></span>
+    </div>
+
+    <div class="row" style="margin-top:16px;align-items:center">
+      <button class="btn" id="run">Run against all models</button>
+      <label class="check"><input type="checkbox" id="all"> Show all scores</label>
+      <div style="width:150px">
+        <label class="fld" for="thr">Score threshold</label>
+        <input type="number" id="thr" step="0.5" value="0">
+      </div>
+      <span class="hint" id="nmodels" style="max-width:300px"></span>
+    </div>
+  </div>
+
+  <div id="out"></div>
+</main>
+
+<script>
+(function () {
+  var byCode = {};
+  (window.PROTEASES || []).forEach(function (p) { byCode[p.code] = p; });
+  var CODES = PWM.codes();
+  var out = document.getElementById('out');
+  var seqEl = document.getElementById('seq');
+  var R = null;
+
+  document.getElementById('nmodels').textContent =
+    CODES.length + ' specificity models will be applied.';
+
+  function seqInfo() {
+    var recs = PWM.parseFasta(seqEl.value);
+    document.getElementById('seqinfo').textContent =
+      recs.length ? recs[0].seq.length.toLocaleString('en-US') + ' residues' +
+                    (recs.length > 1 ? ' (only the first sequence is used)' : '') : '';
+  }
+  seqEl.addEventListener('input', Site.debounce(seqInfo, 150));
+
+  document.getElementById('clear').addEventListener('click', function () {
+    seqEl.value = ''; seqInfo(); out.innerHTML = ''; R = null;
+  });
+  document.getElementById('example').addEventListener('click', function () {
+    seqEl.value = '>' + window.EXAMPLE_FASTA.header + '\n' + window.EXAMPLE_FASTA.seq;
+    seqInfo();
+  });
+  document.getElementById('run').addEventListener('click', run);
+
+  function run() {
+    var recs = PWM.parseFasta(seqEl.value);
+    if (!recs.length) { alert('Paste a sequence first.'); return; }
+    var rec = recs[0];
+    if (rec.seq.length < 2) { alert('The sequence is too short to contain a peptide bond.'); return; }
+
+    var showAll = document.getElementById('all').checked;
+    var thr = parseFloat(document.getElementById('thr').value);
+    if (isNaN(thr)) thr = 0;
+
+    var btn = document.getElementById('run');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Scoring…';
+
+    setTimeout(function () {
+      var perProtease = [], allHits = [];
+      CODES.forEach(function (code) {
+        var sc = PWM.score(rec.seq, code);
+        var hits = [], best = -Infinity, bestPos = 0;
+        for (var i = 0; i < sc.length; i++) {
+          if (isNaN(sc[i])) continue;
+          if (sc[i] > best) { best = sc[i]; bestPos = i + 1; }
+          if (showAll || sc[i] > thr) {
+            hits.push({ pos: i + 1, score: sc[i] });
+            allHits.push({ code: code, pos: i + 1, score: sc[i] });
+          }
+        }
+        var p = byCode[code] || { name: code, type: 'Unknown' };
+        perProtease.push({
+          code: code, name: p.name, type: p.type,
+          n: hits.length, best: best, bestPos: bestPos,
+          max: PWM.maxScore(code), hits: hits, scores: sc
+        });
+      });
+      perProtease.sort(function (a, b) { return b.best - a.best; });
+      allHits.sort(function (a, b) { return b.score - a.score; });
+
+      R = { rec: rec, thr: thr, all: showAll, perProtease: perProtease, allHits: allHits };
+      btn.disabled = false;
+      btn.textContent = 'Run against all models';
+      render();
+    }, 20);
+  }
+
+  function render() {
+    var active = R.perProtease.filter(function (p) { return p.n > 0; });
+    var html =
+      '<h2>Results</h2>' +
+      '<p class="lede"><b class="mono">' + Site.esc(R.rec.id) + '</b> &middot; ' +
+        R.rec.seq.length + ' aa &middot; ' + active.length + ' of ' + R.perProtease.length +
+        ' proteases with ' + (R.all ? 'scored bonds' : 'at least one bond above score ' + R.thr) +
+        ' &middot; ' + R.allHits.length.toLocaleString('en-US') + ' sites in total.</p>' +
+
+      '<div class="grid" style="grid-template-columns:minmax(360px,1fr) minmax(360px,1fr)">' +
+        '<div class="card flush">' +
+          '<div class="toolbar">' +
+            '<b style="font-size:13.5px">Proteases</b>' +
+            '<button class="btn btn-ghost btn-sm" id="csv1">Export CSV</button>' +
+            '<button class="btn btn-ghost btn-sm" id="heat">Heatmap</button>' +
+            '<span class="count">ranked by best score</span>' +
+          '</div>' +
+          '<div class="table-scroll"><table class="data"><thead><tr>' +
+            '<th>MEROPS</th><th>Protease</th><th class="num">Sites</th>' +
+            '<th class="num">Best score</th><th class="num">at</th>' +
+          '</tr></thead><tbody id="prows"></tbody></table></div>' +
+        '</div>' +
+        '<div class="card flush">' +
+          '<div class="toolbar">' +
+            '<b style="font-size:13.5px" id="sitehdr">Sites</b>' +
+            '<button class="btn btn-ghost btn-sm" id="csv2">Export CSV</button>' +
+          '</div>' +
+          '<div class="table-scroll" style="max-height:34vh"><table class="data"><thead><tr>' +
+            '<th class="num">Position</th><th>Sequence context (&plusmn;5 aa)</th><th class="num">Score</th>' +
+          '</tr></thead><tbody id="srows"></tbody></table></div>' +
+          '<div style="padding:16px 18px 18px" id="seqview"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div id="heatwrap"></div>';
+
+    out.innerHTML = html;
+
+    var shown = R.perProtease.filter(function (p) { return R.all || p.n > 0; });
+    document.getElementById('prows').innerHTML = shown.map(function (p, i) {
+      return '<tr class="clickable" data-i="' + i + '">' +
+        '<td class="mono"><a href="protease.html?code=' + encodeURIComponent(p.code) + '">' +
+          Site.esc(p.code) + '</a></td>' +
+        '<td>' + Site.esc(p.name) + ' ' + Site.typeTag(p.code, p.type) + '</td>' +
+        '<td class="num">' + p.n.toLocaleString('en-US') + '</td>' +
+        '<td class="num">' + (isFinite(p.best) ? p.best.toFixed(3) : '&mdash;') + '</td>' +
+        '<td class="num">' + (p.bestPos || '&mdash;') + '</td></tr>';
+    }).join('');
+
+    document.getElementById('prows').addEventListener('click', function (e) {
+      if (e.target.tagName === 'A') return;
+      var tr = e.target.closest('tr');
+      if (!tr) return;
+      document.querySelectorAll('#prows tr').forEach(function (r) { r.classList.remove('sel'); });
+      tr.classList.add('sel');
+      selectProtease(shown[+tr.dataset.i]);
+    });
+
+    document.getElementById('csv1').addEventListener('click', function () {
+      var rows = [['MEROPS_code', 'Protease', 'Catalytic_type', 'N_sites', 'Best_score', 'Best_position', 'Max_possible_score']];
+      shown.forEach(function (p) {
+        rows.push([p.code, p.name, p.type, p.n, isFinite(p.best) ? p.best : '', p.bestPos, p.max.toFixed(4)]);
+      });
+      Site.downloadCSV('oracleve_degradome_' + R.rec.id + '_proteases.csv', rows);
+    });
+
+    document.getElementById('csv2').addEventListener('click', function () {
+      var rows = [['MEROPS_code', 'Protease', 'Position', 'Sequence_context', 'Score']];
+      R.perProtease.forEach(function (p) {
+        p.hits.forEach(function (h) {
+          rows.push([p.code, p.name, h.pos, PWM.context(R.rec.seq, h.pos, 5).text, h.score]);
+        });
+      });
+      Site.downloadCSV('oracleve_degradome_' + R.rec.id + '_sites.csv', rows);
+    });
+
+    document.getElementById('heat').addEventListener('click', drawHeatmap);
+
+    if (shown.length) {
+      document.querySelector('#prows tr').classList.add('sel');
+      selectProtease(shown[0]);
+    }
+  }
+
+  function selectProtease(p) {
+    document.getElementById('sitehdr').innerHTML =
+      'Sites &mdash; ' + Site.esc(p.name) + ' <span class="mono" style="color:var(--muted)">' +
+      Site.esc(p.code) + '</span>';
+
+    var hits = p.hits.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 500);
+    document.getElementById('srows').innerHTML = hits.length
+      ? hits.map(function (h, i) {
+          return '<tr class="clickable" data-pos="' + h.pos + '">' +
+            '<td class="num">' + h.pos + '</td>' +
+            '<td>' + PWM.contextHTML(R.rec.seq, h.pos, 5) + '</td>' +
+            '<td class="num">' + h.score.toFixed(3) + '</td></tr>';
+        }).join('')
+      : '<tr><td colspan="3" class="hint" style="padding:12px">No site above the threshold.</td></tr>';
+
+    document.getElementById('srows').onclick = function (e) {
+      var tr = e.target.closest('tr');
+      if (!tr || !tr.dataset.pos) return;
+      document.querySelectorAll('#srows tr').forEach(function (r) { r.classList.remove('sel'); });
+      tr.classList.add('sel');
+      showSequence(p, +tr.dataset.pos);
+    };
+
+    showSequence(p, hits.length ? hits[0].pos : 0);
+    if (hits.length) document.querySelector('#srows tr').classList.add('sel');
+  }
+
+  function showSequence(p, cur) {
+    var marks = {};
+    p.hits.forEach(function (h) { marks[h.pos] = true; });
+    var seq = R.rec.seq, html = '', CHUNK = 60;
+    for (var i = 0; i < seq.length; i += CHUNK) {
+      var line = '';
+      for (var j = i; j < Math.min(i + CHUNK, seq.length); j++) {
+        var pos = j + 1, cls = pos === cur ? 'site-cur' : (marks[pos] ? 'site' : '');
+        line += cls ? '<span class="' + cls + '">' + seq.charAt(j) + '</span>' : seq.charAt(j);
+      }
+      html += '<div><span class="idx">' + String(i + 1).padStart(5, ' ').replace(/ /g, '&nbsp;') +
+              '&nbsp;&nbsp;</span>' + line + '</div>';
+    }
+    document.getElementById('seqview').innerHTML =
+      '<h3 style="margin:0 0 8px;font-size:13.5px">Sequence view</h3>' +
+      '<div class="seqbox" style="max-height:220px">' + html + '</div>' +
+      (cur ? '<p class="hint">Selected: cleavage after residue ' + cur +
+             ' (' + Site.esc(seq.charAt(cur - 1)) + ').</p>' : '');
+  }
+
+  /* Protease x position heatmap of scores, as an SVG. */
+  function drawHeatmap() {
+    var top = R.perProtease.filter(function (p) { return p.n > 0; }).slice(0, 40);
+    if (!top.length) { alert('Nothing to plot — no sites above the threshold.'); return; }
+    var seq = R.rec.seq, L = seq.length - 1;
+    var cellH = 13, labW = 190, padR = 16, padT = 26, padB = 34;
+    var plotW = Math.max(420, Math.min(900, L));
+    var W = labW + plotW + padR, H = padT + top.length * cellH + padB;
+
+    // Column aggregation: one pixel column may cover several bonds.
+    var cols = plotW;
+    var span = 0;
+    top.forEach(function (p) {
+      for (var i = 0; i < L; i++) if (isFinite(p.scores[i])) span = Math.max(span, Math.abs(p.scores[i]));
+    });
+
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:' + W +
+            'px" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">';
+    top.forEach(function (p, r) {
+      var y = padT + r * cellH;
+      s += '<text x="' + (labW - 8) + '" y="' + (y + cellH - 3.5) + '" font-size="10" ' +
+           'fill="#22243a" text-anchor="end">' + Site.esc(p.name).slice(0, 30) + '</text>';
+      for (var c = 0; c < cols; c++) {
+        var i0 = Math.floor(c * L / cols), i1 = Math.max(i0 + 1, Math.floor((c + 1) * L / cols));
+        var m = -Infinity;
+        for (var i = i0; i < i1 && i < L; i++) if (isFinite(p.scores[i])) m = Math.max(m, p.scores[i]);
+        if (!isFinite(m)) continue;
+        var t = Math.max(0, Math.min(1, (m - R.thr) / (span - R.thr || 1)));
+        var col = m <= R.thr ? '#eef0f5'
+          : 'rgb(' + Math.round(255 - t * 61) + ',' + Math.round(255 - t * 197) + ',' +
+            Math.round(255 - t * 177) + ')';
+        s += '<rect x="' + (labW + c) + '" y="' + y + '" width="1" height="' + (cellH - 1) +
+             '" fill="' + col + '"/>';
+      }
+    });
+    // axis
+    s += '<text x="' + labW + '" y="' + (padT - 10) + '" font-size="10" fill="#6a6d85">1</text>' +
+         '<text x="' + (labW + plotW) + '" y="' + (padT - 10) + '" font-size="10" fill="#6a6d85" ' +
+         'text-anchor="end">' + seq.length + '</text>' +
+         '<text x="' + (labW + plotW / 2) + '" y="' + (H - 10) + '" font-size="10.5" ' +
+         'fill="#6a6d85" text-anchor="middle">residue position</text></svg>';
+
+    document.getElementById('heatwrap').innerHTML =
+      '<div class="card"><div class="row" style="justify-content:space-between;align-items:center">' +
+        '<h3 style="margin:0">Score heatmap &mdash; top ' + top.length + ' proteases</h3>' +
+        '<button class="btn btn-ghost btn-sm" id="svgdl">Download SVG</button></div>' +
+      '<div style="overflow-x:auto;margin-top:12px">' + s + '</div>' +
+      '<p class="hint">Each row is a protease, each column a stretch of the sequence; colour shows ' +
+      'the highest score in that stretch. Grey means at or below the threshold.</p></div>';
+
+    document.getElementById('svgdl').addEventListener('click', function () {
+      var blob = new Blob([s], { type: 'image/svg+xml' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'oracleve_degradome_' + R.rec.id + '_heatmap.svg';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    });
+    var hw = document.getElementById('heatwrap');
+    if (hw.scrollIntoView) hw.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  Site.footer();
+})();
+</script>
+</body>
+</html>
